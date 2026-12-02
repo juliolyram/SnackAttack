@@ -37,18 +37,19 @@ public class Main extends Game {
         camera.position.x = MathUtils.clamp(mundo.getJogadorX(), metadeL, mundo.getMapaLargura() - metadeL);
         camera.position.y = MathUtils.clamp(mundo.getJogadorY(), metadeA, mundo.getMapaAltura() - metadeA);
         camera.update();
-
-        System.out.println("jogador=" + mundo.getJogadorX() + "," + mundo.getJogadorY()
-            + " camera=" + camera.position.x + "," + camera.position.y
-            + " mapa=" + mundo.getMapaLargura() + "x" + mundo.getMapaAltura());
+        System.out.println("jogador x " + mundo.getJogadorX() + " y " + mundo.getJogadorY() );
         mundo.renderMapa(camera);
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
+        mundo.renderInimigos(batch);
         mundo.renderJogador(batch);
+        mundo.renderNPCs(batch);
         batch.end();
-        mundo.renderBarras();
 
+        mundo.renderFalas(camera, viewport);
+
+        mundo.renderBarras();
         mundo.renderDebug(camera.combined);
     }
 

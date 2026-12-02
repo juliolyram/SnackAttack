@@ -10,7 +10,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.*;
 
-public class Jogador extends Entidades{
+public class Jogador extends Entidades {
     private Texture textura;
     private Animation<TextureRegion> animacaoParado;
 
@@ -21,6 +21,9 @@ public class Jogador extends Entidades{
 
     private float tempoEstado = 0f;
 
+    // onde o jogador nasce e volta quando morre
+    private static final float INICIO_X = 2f;
+    private static final float INICIO_Y = 4f;
 
     // configurações da física
     private static final float VELOCIDADE = 6f;
@@ -34,26 +37,33 @@ public class Jogador extends Entidades{
     private static final float CORTE_PULO = 0.45f;
     private static final float TEMPO_COIOTE = 0.1f;
     private static final float BUFFER_PULO = 0.12f;
+
     private float temporizadorCoiote = 0f;
     private float temporizadorBufferPulo = 0f;
+
     private int contatosPes = 0;
     private int pulosNoArRestantes = 1;
+
     private boolean puloPressionado = false;
 
     // atributos
-    private float estomago = 100f;
+    private float estomago = 0f;
     private final float ESTOMAGO_MAX = 100f;
-
 
     public Jogador(World mundo) {
         // atributos e física
-        super(mundo, 2f, 4f, 100f, 10f);
+        super(mundo, INICIO_X, INICIO_Y, 100f, 10f);
+
+        // o Mundo usa isso pra saber se o contato é com o jogador
+        corpo.setUserData(this);
 
         // animação
         textura = new Texture("spritesheet_boneco.png");
         TextureRegion[] quadros = TextureRegion.split(textura, 113, 113)[0];
+
         animacaoParado = new Animation<>(0.4f, quadros[3], quadros[4]);
         animacaoParado.setPlayMode(Animation.PlayMode.LOOP);
+
         puloSubindo = quadros[5];
         puloPico = quadros[6];
         puloCaindo = quadros[7];
@@ -69,25 +79,25 @@ public class Jogador extends Entidades{
         boolean noChao = contatosPes > 0 && velocidadeY <= 0.1f;
         if (noChao) {
             quadroAtual = animacaoParado.getKeyFrame(tempoEstado);
-
         } else if (velocidadeY > 2f) {
             quadroAtual = puloSubindo;
-
         } else if (velocidadeY < -2f) {
             quadroAtual = puloCaindo;
-
         } else {
             quadroAtual = puloPico;
         }
     }
 
     public void lerEntrada() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
+            || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
             temporizadorBufferPulo = BUFFER_PULO;
         }
     }
 
     public void mover(float delta) {
+        atualizar(delta);
+
         Vector2 velocidade = corpo.getLinearVelocity();
         float velocidadeY = velocidade.y;
         float velocidadeX = 0f;
@@ -127,10 +137,8 @@ public class Jogador extends Entidades{
         puloPressionado = espacoPressionado;
         if (!noChao && Math.abs(velocidadeY) < LIMITE_PULO && espacoPressionado) {
             corpo.setGravityScale(GRAVIDADE_PICO);
-
         } else if (velocidadeY < 0f) {
             corpo.setGravityScale(GRAVIDADE_QUEDA);
-
         } else {
             corpo.setGravityScale(GRAVIDADE_NORMAL);
         }
@@ -141,7 +149,36 @@ public class Jogador extends Entidades{
         corpo.setLinearVelocity(velocidadeX, velocidadeY);
     }
 
+    public void receberDanoEstomago(float quantidade) {
+        if (!estaInvencivel()) {
+            estomago = Math.min(ESTOMAGO_MAX, estomago + quantidade);
+            iniciarInvencibilidade();
+        }
+    }
+
+    @Override
+    public boolean estaVivo() {
+        return vida > 0f && estomago < ESTOMAGO_MAX;
+    }
+
+    public void rebater() {
+        corpo.setLinearVelocity(corpo.getLinearVelocity().x, 9f);
+    }
+
+    public void reviver() {
+        vida = vidaMaxima;
+        estomago = 0f;
+        corpo.setTransform(INICIO_X, INICIO_Y, 0f);
+        corpo.setLinearVelocity(0f, 0f);
+        corpo.setAwake(true);
+        iniciarInvencibilidade();
+    }
+
     public void render(SpriteBatch batch) {
+        if (estaInvencivel() && ((int) (tempoEstado * 10f)) % 2 == 0) {
+            return;
+        }
+
         float largura = 1f;
         float altura = 1f;
 
@@ -153,15 +190,19 @@ public class Jogador extends Entidades{
             altura
         );
     }
+
     public void dispose() {
         textura.dispose();
     }
 
+    // feito por terceiros
     private void criarCapsula() {
         FixtureDef confColisor = new FixtureDef();
         confColisor.density = 1f;
         confColisor.friction = 0f;
         confColisor.restitution = 0f;
+        confColisor.filter.categoryBits = CAT_JOGADOR;
+        confColisor.filter.maskBits = (short) (CAT_SOLO | CAT_INIMIGO);
         PolygonShape tronco = new PolygonShape();
         tronco.setAsBox(0.25f, 0.25f);
         confColisor.shape = tronco;
@@ -203,5 +244,8 @@ public class Jogador extends Entidades{
     public void removerContatoPe() {
         contatosPes = Math.max(0, contatosPes - 1);
     }
-}
 
+    public float getVelocidadeY() {
+        return corpo.getLinearVelocity().y;
+    }
+}

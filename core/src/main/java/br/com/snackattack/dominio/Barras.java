@@ -17,7 +17,7 @@ public class Barras {
         forma.setProjectionMatrix(camera.combined);
         forma.begin(ShapeRenderer.ShapeType.Filled);
 
-        desenharBarra(20, camera.viewportHeight - 40, 200, 16, j.getVida() / j.getVidaMaxima(), Color.RED);
+        desenharBarra(20, camera.viewportHeight - 40, 200, 16, j.getVida() / j.getVidaMaxima(), Color.RED );
         desenharBarra(20, camera.viewportHeight - 64, 200, 12, j.getEstomago() / j.getESTOMAGO_MAX(), Color.BROWN);
 
         forma.end();
