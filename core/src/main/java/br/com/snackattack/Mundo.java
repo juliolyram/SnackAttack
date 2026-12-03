@@ -88,8 +88,9 @@ public class Mundo {
         mundo = new World(new Vector2(0, -22), true);
         debugRenderer = new Box2DDebugRenderer();
 
-        jogador = new Jogador(mundo);
         mapa = new Mapa(mundo);
+        jogador = new Jogador(mundo, mapa);
+        
         barras = new Barras();
 
         npcs = new ArrayList<>();
@@ -291,7 +292,7 @@ public class Mundo {
         mundo.step(1 / 60f, 6, 2);
 
         jogador.animar(delta);
-
+        jogador.reset();
         Iterator<Inimigos> iterador = inimigos.iterator();
         while (iterador.hasNext()) {
             Inimigos inimigo = iterador.next();

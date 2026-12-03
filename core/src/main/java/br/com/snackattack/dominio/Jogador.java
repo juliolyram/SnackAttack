@@ -5,11 +5,13 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.*;
 
 public class Jogador extends Entidades {
+    private Mapa mapa;
     private Texture textura;
     private Animation<TextureRegion> animacaoParado;
 
@@ -28,7 +30,7 @@ public class Jogador extends Entidades {
     private float checkpointY = INICIO_Y;
 
     // configurações da física
-    private static final float VELOCIDADE = 6f;
+    private static final float VELOCIDADE = 30f; /* é 6 o valor desgraça */
     private static final float FORCA_PULO = 12f;
     private static final float FORCA_PULO_DUPLO = 13f;
     private static final float VELOCIDADE_MAX_QUEDA = -16f;
@@ -52,10 +54,10 @@ public class Jogador extends Entidades {
     private float estomago = 0f;
     private final float ESTOMAGO_MAX = 100f;
 
-    public Jogador(World mundo) {
+    public Jogador(World mundo, Mapa mapa) {
         // atributos e física
         super(mundo, INICIO_X, INICIO_Y, 100f, 10f);
-
+        this.mapa = mapa;
         // o Mundo usa isso pra saber se o contato é com o jogador
         corpo.setUserData(this);
 
@@ -92,7 +94,7 @@ public class Jogador extends Entidades {
 
     public void lerEntrada() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
-            || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
+                || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
             temporizadorBufferPulo = BUFFER_PULO;
         }
     }
@@ -149,6 +151,53 @@ public class Jogador extends Entidades {
             velocidadeY = VELOCIDADE_MAX_QUEDA;
         }
         corpo.setLinearVelocity(velocidadeX, velocidadeY);
+
+        /* função que coloca o jogador de volta no mapa depois de ele cair no void */
+
+    }
+
+    public void reset() {
+        if (!isOnVoid())
+            return;
+
+        boolean isPrimeiraCelula = true;
+        TiledMapTileLayer chao = (TiledMapTileLayer) this.mapa.mapa.getLayers().get("chao");
+        TiledMapTileLayer RampaSubindo = (TiledMapTileLayer) this.mapa.mapa.getLayers().get("Rampa-Subindo");
+        TiledMapTileLayer RampaDescendo = (TiledMapTileLayer) this.mapa.mapa.getLayers().get("Rampa-Descendo");
+        TiledMapTileLayer[] camadas = { chao, RampaDescendo, RampaSubindo };
+        Float temp = this.getX();
+        int xAtual = (int) Math.floor(temp.doubleValue());
+        for (TiledMapTileLayer camada : camadas) {
+            for (int y = camada.getHeight(); y >= 0; y--) {
+                for (int x = xAtual; x >= xAtual - 5; x--) {
+                    
+                    TiledMapTileLayer.Cell celula = camada.getCell(x, y);
+                    System.out.println(celula);
+                    if (celula == null) {
+                        continue;
+                    }
+
+                    if (isPrimeiraCelula) {
+                        isPrimeiraCelula = false;
+                        continue;
+                    }
+                    corpo.setLinearVelocity(0, 0);
+                    setX(x);
+                    setY(y + 2);
+                    return;
+                }
+            }
+
+        }
+    }
+
+    public boolean isOnVoid() {
+        float altura = this.getY();
+        if (altura < -2.0f) {
+            return true;
+        }
+
+        return false;
     }
 
     // inimigo comum: tira vida e enche o estômago no mesmo golpe (uma única invencibilidade)
@@ -208,12 +257,11 @@ public class Jogador extends Entidades {
         float altura = 1f;
 
         batch.draw(
-            quadroAtual,
-            corpo.getPosition().x - largura / 2f,
-            corpo.getPosition().y - altura / 2f,
-            largura,
-            altura
-        );
+                quadroAtual,
+                corpo.getPosition().x - largura / 2f,
+                corpo.getPosition().y - altura / 2f,
+                largura,
+                altura);
     }
 
     public void dispose() {

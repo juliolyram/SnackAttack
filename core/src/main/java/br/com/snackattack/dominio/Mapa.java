@@ -9,16 +9,16 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.*;
 
 public class Mapa {
-    private TiledMap mapa;
+    protected  TiledMap mapa;
     private OrthogonalTiledMapRenderer renderer;
     public final int largura, altura; // em tiles
 
     public Mapa(World mundo) {
-        mapa = new TmxMapLoader().load("mapa.tmx");
-        renderer = new OrthogonalTiledMapRenderer(mapa, 1 / 16f);
-        TiledMapTileLayer chao = (TiledMapTileLayer) mapa.getLayers().get("chao");
-        TiledMapTileLayer RampaSubindo = (TiledMapTileLayer) mapa.getLayers().get("Rampa-Subindo");
-        TiledMapTileLayer RampaDescendo = (TiledMapTileLayer) mapa.getLayers().get("Rampa-Descendo");
+        this.mapa = new TmxMapLoader().load("mapa.tmx");
+        this.renderer = new OrthogonalTiledMapRenderer(this.mapa, 1 / 16f);
+        TiledMapTileLayer chao = (TiledMapTileLayer) this.mapa.getLayers().get("chao");
+        TiledMapTileLayer RampaSubindo = (TiledMapTileLayer) this.mapa.getLayers().get("Rampa-Subindo");
+        TiledMapTileLayer RampaDescendo = (TiledMapTileLayer) this.mapa.getLayers().get("Rampa-Descendo");
         largura = chao.getWidth();
         altura = chao.getHeight();
 
@@ -44,9 +44,6 @@ public class Mapa {
                         continue;
                     }
 
-                    
-                    
-                    System.out.println(tipo);
                     
                     switch (tipo) {
                         case "subindo":
