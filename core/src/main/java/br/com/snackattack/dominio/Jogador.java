@@ -16,9 +16,12 @@ public class Jogador extends Entidades {
     private Animation<TextureRegion> animacaoParado;
 
     private TextureRegion quadroAtual;
+    private TextureRegion quadroProximo;
     private TextureRegion puloSubindo;
     private TextureRegion puloPico;
     private TextureRegion puloCaindo;
+    private TextureRegion quadroSobrePeso;
+    private TextureRegion quadroObeso;
 
     private float tempoEstado = 0f;
 
@@ -67,11 +70,16 @@ public class Jogador extends Entidades {
 
         animacaoParado = new Animation<>(0.4f, quadros[3], quadros[4]);
         animacaoParado.setPlayMode(Animation.PlayMode.LOOP);
+        
+        
 
+        quadroSobrePeso = quadros[1];
+        quadroObeso = quadros[2];
+        quadroAtual = quadros[3];
+        quadroProximo = quadros[4];
         puloSubindo = quadros[5];
         puloPico = quadros[6];
         puloCaindo = quadros[7];
-        quadroAtual = quadros[3];
 
         // hitbox
         criarCapsula();
@@ -213,6 +221,7 @@ public class Jogador extends Entidades {
             estomago = Math.min(ESTOMAGO_MAX, estomago + quantidade);
             iniciarInvencibilidade();
         }
+
     }
 
     @Override
@@ -255,13 +264,31 @@ public class Jogador extends Entidades {
 
         float largura = 1f;
         float altura = 1f;
-
-        batch.draw(
+        if(estomago < 50 ){
+            batch.draw(
                 quadroAtual,
                 corpo.getPosition().x - largura / 2f,
                 corpo.getPosition().y - altura / 2f,
                 largura,
                 altura);
+        }
+        if(estomago > 80 ){
+            batch.draw(
+                quadroObeso,
+                corpo.getPosition().x - largura / 2f,
+                corpo.getPosition().y - altura / 2f,
+                largura,
+                altura);
+        }
+        if(estomago >= 50 ){
+            batch.draw(
+                quadroSobrePeso,
+                corpo.getPosition().x - largura / 2f,
+                corpo.getPosition().y - altura / 2f,
+                largura,
+                altura);
+        }
+        
     }
 
     public void dispose() {
