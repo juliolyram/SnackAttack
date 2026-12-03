@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.*;
 
 public class Inimigos extends Entidades {
+
     private static final float VELOCIDADE = 1.5f;
 
     private TextureRegion sprite; // a textura é do Mundo (compartilhada), então não é dispose aqui

@@ -14,7 +14,6 @@ public abstract class Entidades {
     protected float vidaMaxima;
     protected float vida;
     protected float dano;
-    private World mundo;
 
     private float interInv = 0f; // invencivel
     protected float durInv = 1f; //tempo até acabar (o Inimigos muda esse valor)
@@ -23,7 +22,6 @@ public abstract class Entidades {
         this.vidaMaxima = vidaMaxima;
         this.vida = vidaMaxima; // antes era "this.vida = vida", então todo mundo começava com 0
         this.dano = dano;
-        this.mundo = mundo;
 
         BodyDef confCorporal = new BodyDef();
         confCorporal.type = BodyDef.BodyType.DynamicBody;
@@ -81,14 +79,7 @@ public abstract class Entidades {
         return corpo.getPosition().x;
     }
 
-    public void setX(float x) {
-        corpo.setTransform(x, corpo.getPosition().y, corpo.getAngle());
-    }
-
     public float getY() {
         return corpo.getPosition().y;
-    }
-    public void setY(float y) {
-        corpo.setTransform(corpo.getPosition().x, y, corpo.getAngle());
     }
 }

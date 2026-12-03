@@ -9,27 +9,34 @@ public class Npc {
     private Texture textura;
     private TextureRegion sprite;
     private float x, y;
-    private float largura, altura; // tamanho no mundo (a largura segue a proporção da imagem)
+    private float largura = 1f, altura = 1f;
 
     private String[] falas;
     private int falaAtual = 0;
     private boolean conversando = false;
 
-    public Npc(String arquivoImagem, float altura, float x, float y, String... falas) {
+    public Npc(float x, float y, String... falas) {
         this.x = x;
         this.y = y;
         this.falas = falas;
 
-        textura = new Texture(arquivoImagem);
-        textura.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest); // pixel art nítida
-        sprite = new TextureRegion(textura);
+        textura = new Texture("spritesheet_boneco.png");
+        sprite = TextureRegion.split(textura, 113, 113)[0][3];
+    }
 
+    /** Construtor para NPCs com sprites próprios, mantendo o construtor original compatível. */
+    public Npc(String arquivoImagem, float altura, float x, float y, String... falas) {
+        this.x = x;
+        this.y = y;
+        this.falas = falas;
+        this.textura = new Texture(arquivoImagem);
+        this.textura.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        this.sprite = new TextureRegion(textura);
         this.altura = altura;
         this.largura = altura * textura.getWidth() / textura.getHeight();
     }
 
     public void render(SpriteBatch batch) {
-        // centralizado em x, com os pés na mesma linha de antes (y - 0.5)
         batch.draw(sprite, x - largura / 2f, y - 0.5f, largura, altura);
     }
 
