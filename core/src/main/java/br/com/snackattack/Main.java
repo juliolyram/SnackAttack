@@ -43,6 +43,7 @@ public class Main extends Game {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         mundo.renderInimigos(batch);
+        mundo.renderBoss(batch);
         mundo.renderJogador(batch);
         mundo.renderNPCs(batch);
         batch.end();
@@ -51,6 +52,8 @@ public class Main extends Game {
 
         mundo.renderBarras();
         mundo.renderDebug(camera.combined);
+
+        mundo.renderMensagens();
     }
 
     @Override

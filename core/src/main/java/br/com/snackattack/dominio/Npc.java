@@ -9,22 +9,28 @@ public class Npc {
     private Texture textura;
     private TextureRegion sprite;
     private float x, y;
+    private float largura, altura; // tamanho no mundo (a largura segue a proporção da imagem)
 
     private String[] falas;
     private int falaAtual = 0;
     private boolean conversando = false;
 
-    public Npc(float x, float y, String... falas) {
+    public Npc(String arquivoImagem, float altura, float x, float y, String... falas) {
         this.x = x;
         this.y = y;
         this.falas = falas;
 
-        textura = new Texture("spritesheet_boneco.png");
-        sprite = TextureRegion.split(textura, 113, 113)[0][3];
+        textura = new Texture(arquivoImagem);
+        textura.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest); // pixel art nítida
+        sprite = new TextureRegion(textura);
+
+        this.altura = altura;
+        this.largura = altura * textura.getWidth() / textura.getHeight();
     }
 
     public void render(SpriteBatch batch) {
-        batch.draw(sprite, x - 0.5f, y - 0.5f, 1f, 1f);
+        // centralizado em x, com os pés na mesma linha de antes (y - 0.5)
+        batch.draw(sprite, x - largura / 2f, y - 0.5f, largura, altura);
     }
 
     public boolean estaPerto(float jogadorX, float jogadorY) {

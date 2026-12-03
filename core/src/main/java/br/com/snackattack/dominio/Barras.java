@@ -12,13 +12,19 @@ public class Barras {
         camera.setToOrtho(false, largura, altura);
     }
 
-    public void render(Jogador j) {
+    public void render(Jogador j, Boss boss) {
         camera.update();
         forma.setProjectionMatrix(camera.combined);
         forma.begin(ShapeRenderer.ShapeType.Filled);
 
         desenharBarra(20, camera.viewportHeight - 40, 200, 16, j.getVida() / j.getVidaMaxima(), Color.RED );
         desenharBarra(20, camera.viewportHeight - 64, 200, 12, j.getEstomago() / j.getESTOMAGO_MAX(), Color.BROWN);
+
+        if (boss.estaAtivo() && boss.estaVivo()) {
+            float largura = 300f;
+            desenharBarra((camera.viewportWidth - largura) / 2f, camera.viewportHeight - 40, largura, 16,
+                boss.getVida() / boss.getVidaMaxima(), Color.ORANGE);
+        }
 
         forma.end();
     }
@@ -32,3 +38,4 @@ public class Barras {
 
     public void dispose() { forma.dispose(); }
 }
+

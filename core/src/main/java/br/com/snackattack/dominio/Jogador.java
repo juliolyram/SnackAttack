@@ -1,4 +1,3 @@
-
 package br.com.snackattack.dominio;
 
 import com.badlogic.gdx.Gdx;
@@ -24,6 +23,9 @@ public class Jogador extends Entidades {
     // onde o jogador nasce e volta quando morre
     private static final float INICIO_X = 2f;
     private static final float INICIO_Y = 4f;
+
+    private float checkpointX = INICIO_X;
+    private float checkpointY = INICIO_Y;
 
     // configurações da física
     private static final float VELOCIDADE = 6f;
@@ -149,6 +151,14 @@ public class Jogador extends Entidades {
         corpo.setLinearVelocity(velocidadeX, velocidadeY);
     }
 
+    // inimigo comum: tira vida e enche o estômago no mesmo golpe (uma única invencibilidade)
+    public void receberDanoInimigo(float danoEstomago, float danoVida) {
+        if (estaInvencivel()) return;
+
+        vida = Math.max(0f, vida - danoVida);
+        receberDanoEstomago(danoEstomago);
+    }
+
     public void receberDanoEstomago(float quantidade) {
         if (!estaInvencivel()) {
             estomago = Math.min(ESTOMAGO_MAX, estomago + quantidade);
@@ -161,14 +171,29 @@ public class Jogador extends Entidades {
         return vida > 0f && estomago < ESTOMAGO_MAX;
     }
 
+    public void definirCheckpoint(float x, float y) {
+        checkpointX = x;
+        checkpointY = y;
+    }
+
     public void rebater() {
         corpo.setLinearVelocity(corpo.getLinearVelocity().x, 9f);
     }
 
+    public boolean morreuPorVida() {
+        return vida <= 0f;
+    }
+
+    // morreu por vida: recomeça a jornada do início / por estômago (ou queda): volta pro último NPC aliado
     public void reviver() {
+        if (morreuPorVida()) {
+            checkpointX = INICIO_X;
+            checkpointY = INICIO_Y;
+        }
+
         vida = vidaMaxima;
         estomago = 0f;
-        corpo.setTransform(INICIO_X, INICIO_Y, 0f);
+        corpo.setTransform(checkpointX, checkpointY, 0f);
         corpo.setLinearVelocity(0f, 0f);
         corpo.setAwake(true);
         iniciarInvencibilidade();
@@ -249,3 +274,4 @@ public class Jogador extends Entidades {
         return corpo.getLinearVelocity().y;
     }
 }
+
