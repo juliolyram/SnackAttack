@@ -16,6 +16,8 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.physics.box2d.*;
 
@@ -32,36 +34,14 @@ public class Mundo {
     private ArrayList<Npc> npcs;
     private ArrayList<Inimigos> inimigos;
     private Texture texturaInimigo;
-
-    private static final float TAMANHO_FONTE_PT = 16f;
-    private static final float PIXELS_POR_PONTO = 96f / 72f;
-    private static final int TAMANHO_FONTE_PX = Math.round(TAMANHO_FONTE_PT * PIXELS_POR_PONTO); // 21
-
-    private static final String IMG_GUERREIRO = "npc_guerreiro.png";
-    private static final String IMG_CENOURA = "npc_cenoura.png";
-    private static final float ALTURA_GUERREIRO = 1.1f;
-    private static final float ALTURA_CENOURA = 0.9f;
-
-    private static final float MARGEM_ACIMA_NPC = 0.15f;
-    private static final float MARGEM_TELA = 8f;
-
-    private BitmapFont fonte;
-    private final GlyphLayout layout = new GlyphLayout();
-    private final Vector3 ponto = new Vector3();
-    private SpriteBatch batchTexto;
-    private OrthographicCamera cameraTexto;
-
+    private final GerenciadorAudio audio;
     private Boss boss;
 
     private static final float ARENA_TOPO = 18f;
     private static final float ARENA_ESQUERDA = 334f;
     private static final float ARENA_DIREITA = 368f;
-
     private static final float DANO_VIDA_INIMIGO = 5f;
 
-    private static final float LIMITE_QUEDA = -3f;
-
-    // Questionário do final (CORRETAS = índice da resposta certa em OPCOES, começando do 0)
     private static final String[] PERGUNTAS = {
         "Qual nutriente da cenoura vira vitamina A?",
         "Vitamina A é importante para qual sentido?",
@@ -75,22 +55,39 @@ public class Mundo {
     private static final int[] CORRETAS = {1, 0, 2};
 
     private Npc npcFinal;
-    private int perguntaAtual = -1; // -1 = questionário fechado
+    private int perguntaAtual = -1;
     private int acertos = 0;
     private String resultadoAnterior = "";
     private boolean venceu = false;
     private String mensagem = "";
     private float tempoMensagem = 0f;
 
-    public Mundo() {
+    // abaixo disso o jogador está fora do mapa (o chão começa em y = 0): caiu em um vão
+    private static final float LIMITE_QUEDA_Y = -2f;
+
+    private static final float TAMANHO_FONTE_PT = 16f;
+    private static final float PIXELS_POR_PONTO = 96f / 72f;
+    private static final int TAMANHO_FONTE_PX = Math.round(TAMANHO_FONTE_PT * PIXELS_POR_PONTO); // 21
+
+    private static final float MARGEM_ACIMA_NPC = 0.15f;
+    private static final float MARGEM_TELA = 8f;
+
+    private BitmapFont fonte;
+    private final GlyphLayout layout = new GlyphLayout();
+    private final Vector3 ponto = new Vector3();
+    private SpriteBatch batchTexto;
+    private OrthographicCamera cameraTexto;
+
+    public Mundo(GerenciadorAudio audio) {
+        this.audio = audio;
         Box2D.init();
 
         mundo = new World(new Vector2(0, -22), true);
         debugRenderer = new Box2DDebugRenderer();
 
+        jogador = new Jogador(mundo);
+        jogador.definirAudio(audio);
         mapa = new Mapa(mundo);
-        jogador = new Jogador(mundo, mapa);
-        
         barras = new Barras();
 
         npcs = new ArrayList<>();
@@ -108,7 +105,7 @@ public class Mundo {
         inimigos.add(new Inimigos(mundo, 275f, 18.5f, 270f, 285f,texturaInimigo));
         inimigos.add(new Inimigos(mundo, 305f, 4.5f, 300f, 310f, texturaInimigo));
 
-        // y = topo da arena + raio do boss (0,78), pra ele nascer em cima da pedra sem afundar
+        // Chefe da fase, ativado quando o jogador entra na arena final.
         boss = new Boss(mundo, 358f, ARENA_TOPO + 0.8f, ARENA_ESQUERDA + 2f, ARENA_DIREITA - 2f);
 
         // Configuração da fonte (FreeType, em pixels de tela)
@@ -116,42 +113,38 @@ public class Mundo {
         batchTexto = new SpriteBatch();
         cameraTexto = new OrthographicCamera();
 
-        // NPC que apresenta a missão principal
-        npcs.add(new Npc(IMG_GUERREIRO, ALTURA_GUERREIRO, 35f, 4.6f,
+        // NPCs aliados. Os dois primeiros mantêm os diálogos do SnackAttack1.
+        npcs.add(new Npc("npc_guerreiro.png", 1.1f, 35f, 4.6f,
             "Olá, viajante!\n" +
-                "Esse Reino está em apuros.\n" +
-                "Precisamos pegar as sementes pelo caminho\n" +
-                "para salvar nosso reino.\n"
+                "Preciso de sua ajuda.\n" +
+                "Pegue as sementes pelo caminho\n" +
+                "para salvar nosso reino.\n" +
+                "Tem uma aventureira que vai te ajudar."
         ));
 
-        // NPC que qustionaria a capacidade do jogador
-        npcs.add(new Npc(IMG_GUERREIRO, ALTURA_GUERREIRO, 86f, 4.6f,
-            "Olá, de novo aventureiro!\n" +
+        npcs.add(new Npc("npc_guerreiro.png", 1.1f, 86f, 4.6f,
+            "Olá, aventureiro!\n" +
                 "Nosso rei me mandou para te ajudar.\n" +
                 "Mas não acredito na sua capacidade.\n" +
                 "Você precisa provar sua capacidade primeiro."
         ));
 
-        // lição sobre as propriedades nutritivas da cenoura
-        npcs.add(new Npc(IMG_GUERREIRO, ALTURA_GUERREIRO, 157f, 4.5f,
-            "Você conseguiu passar, então lhe darei uma dica \n" +
+        npcs.add(new Npc("npc_guerreiro.png", 1.1f, 157f, 4.5f,
+            "Você conseguiu passar!\n" +
                 "A cenoura é rica em betacaroteno,\n" +
                 "que o corpo transforma em vitamina A.\n" +
                 "A vitamina A ajuda a visão e a imunidade,\n" +
                 "e as fibras ajudam na digestão."
         ));
 
-        // dica de como funciona a invulnerabilidade do boss (fica na última terra firme antes do parkour)
-        npcs.add(new Npc(IMG_GUERREIRO, ALTURA_GUERREIRO, 311f, 4.5f,
+        npcs.add(new Npc("npc_guerreiro.png", 1.1f, 311f, 4.5f,
             "Cuidado com o chefe Pizza!\n" +
-                "Quando ele treme e fica vermelho,\n" +
-                "vai te atacar em disparada: pule!\n" +
+                "Quando ele treme e fica vermelho, vai atacar: pule!\n" +
                 "Depois ele fica azul e atordoado.\n" +
                 "Só nessa hora o pisão na cabeça machuca!"
         ));
 
-        // parabeniza pela vitória e abre o questionário sobre a cenoura
-        npcFinal = new Npc(IMG_CENOURA, ALTURA_CENOURA, 392f, 4.5f,
+        npcFinal = new Npc("npc_cenoura.png", 0.9f, 392f, 4.5f,
             "Parabéns, viajante! Você derrotou\n" +
                 "o chefe Pizza e salvou o reino!\n" +
                 "Antes de ir, responda 3 perguntas\n" +
@@ -257,6 +250,9 @@ public class Mundo {
 
         if (porCima) {
             if (jogador.getVelocidadeY() <= 0.5f) {
+                if (!inimigo.estaInvencivel()) {
+                    audio.tocar(Efeito.PISAO);
+                }
                 inimigo.receberDano(jogador.getDano());
                 jogador.rebater();
             }
@@ -266,12 +262,10 @@ public class Mundo {
     }
 
     public void update(float delta, float mundoLargura, float mundoAltura) {
-        if (venceu) {
-            return;
-        }
+        if (venceu) return;
 
         if (tempoMensagem > 0f) {
-            tempoMensagem -= delta;
+            tempoMensagem = Math.max(0f, tempoMensagem - delta);
         }
 
         if (perguntaAtual >= 0) {
@@ -292,7 +286,23 @@ public class Mundo {
         mundo.step(1 / 60f, 6, 2);
 
         jogador.animar(delta);
-        jogador.reset();
+
+        // NPCs aliados funcionam como checkpoints, sem remover o ponto seguro automático.
+        for (Npc npc : npcs) {
+            if (npc.estaPerto(jogador.getX(), jogador.getY())) {
+                jogador.definirCheckpoint(npc.getX(), npc.getY() + 0.5f);
+            }
+        }
+
+        // guarda o último lugar firme e longe de bordas; é para onde ele volta se cair
+        if (jogador.noChao() && mapa.ehPontoSeguro(jogador.getX(), jogador.getY())) {
+            jogador.definirPontoSeguro(jogador.getX(), jogador.getY());
+        }
+        // passou do limite do mapa: caiu em um vão (perde vida e volta ao ponto seguro)
+        if (jogador.getY() < LIMITE_QUEDA_Y) {
+            jogador.cairNoVao();
+        }
+
         Iterator<Inimigos> iterador = inimigos.iterator();
         while (iterador.hasNext()) {
             Inimigos inimigo = iterador.next();
@@ -300,24 +310,26 @@ public class Mundo {
                 resolverContatoInimigo(inimigo);
             }
             if (!inimigo.estaVivo()) {
+                audio.tocar(Efeito.INIMIGO_DERROTADO);
                 inimigo.destruirCorpo();
                 iterador.remove();
             }
         }
 
-        // o último NPC aliado que o jogador alcançou vira o ponto de retorno
-        for (Npc npc : npcs) {
-            if (npc.estaPerto(jogador.getX(), jogador.getY())) {
-                jogador.definirCheckpoint(npc.getX(), npc.getY() + 0.5f);
-            }
+        if (!jogador.estaVivo()) {
+            String motivo = jogador.morreuPorVida()
+                ? "Você perdeu toda a vida!"
+                : "Você comeu besteira demais!";
+            mostrarMensagem("DERROTA\n" + motivo + "\nVoltando ao último aliado...", 3.5f);
+            jogador.reviver();
+            boss.reiniciar();
         }
-
-        verificarDerrota();
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
             for (Npc npc : npcs) {
                 if (npc.estaPerto(jogador.getX(), jogador.getY())) {
                     conversarCom(npc);
+                    audio.tocar(Efeito.FALA);
                     break;
                 }
             }
@@ -330,35 +342,17 @@ public class Mundo {
             && jogador.getY() > ARENA_TOPO;
     }
 
-    private void verificarDerrota() {
-        boolean caiu = jogador.getY() < LIMITE_QUEDA;
-        if (jogador.estaVivo() && !caiu) {
-            return;
-        }
-
-        String motivo;
-        if (jogador.morreuPorVida()) {
-            motivo = "Você perdeu toda a vida!\nVoltando ao início da jornada...";
-        } else if (caiu) {
-            motivo = "Você caiu no vazio!\nVoltando ao último aliado...";
-        } else {
-            motivo = "Você comeu besteira demais!\nVoltando ao último aliado...";
-        }
-
-        mostrarMensagem("DERROTA\n" + motivo, 4f);
-        jogador.reviver();
-        boss.reiniciar();
-    }
-
     private void conversarCom(Npc npc) {
         if (npc != npcFinal) {
             npc.conversar();
         } else if (boss.estaVivo()) {
             mostrarMensagem("Derrote o chefe Pizza antes de falar comigo!", 2.5f);
         } else if (!npc.estaConversando()) {
-            npc.conversar(); // parabéns
+            npc.conversar();
         } else {
-            perguntaAtual = 0; // abre o questionário
+            perguntaAtual = 0;
+            resultadoAnterior = "";
+            acertos = 0;
         }
     }
 
@@ -370,9 +364,7 @@ public class Mundo {
             }
 
             boolean acertou = i == CORRETAS[perguntaAtual];
-            if (acertou) {
-                acertos++;
-            }
+            if (acertou) acertos++;
             resultadoAnterior = acertou ? "Correto!"
                 : "Errado! Era: " + OPCOES[perguntaAtual][CORRETAS[perguntaAtual]];
 
@@ -387,10 +379,9 @@ public class Mundo {
 
     private String textoQuiz() {
         StringBuilder texto = new StringBuilder();
-        if (!resultadoAnterior.isEmpty()) {
-            texto.append(resultadoAnterior).append("\n\n");
-        }
-        texto.append("Pergunta ").append(perguntaAtual + 1).append(" de ").append(PERGUNTAS.length).append("\n");
+        if (!resultadoAnterior.isEmpty()) texto.append(resultadoAnterior).append("\n\n");
+        texto.append("Pergunta ").append(perguntaAtual + 1).append(" de ")
+            .append(PERGUNTAS.length).append("\n");
         texto.append(PERGUNTAS[perguntaAtual]).append("\n\n");
         for (int i = 0; i < OPCOES[perguntaAtual].length; i++) {
             texto.append(i + 1).append(") ").append(OPCOES[perguntaAtual][i]).append("\n");
@@ -401,6 +392,35 @@ public class Mundo {
     private void mostrarMensagem(String texto, float duracao) {
         mensagem = texto;
         tempoMensagem = duracao;
+    }
+
+    /** Desenha a partida inteira: câmera seguindo o jogador, mapa, personagens, falas e HUD. */
+    public void renderizar(SpriteBatch batch, ExtendViewport viewport) {
+        ScreenUtils.clear(Color.BLACK);
+        viewport.apply(false);
+        OrthographicCamera camera = (OrthographicCamera) viewport.getCamera();
+
+        float metadeL = viewport.getWorldWidth() / 2f;
+        float metadeA = viewport.getWorldHeight() / 1.5f;
+
+        camera.position.x = MathUtils.clamp(getJogadorX(), metadeL, getMapaLargura() - metadeL);
+        camera.position.y = MathUtils.clamp(getJogadorY(), metadeA, getMapaAltura() - metadeA);
+        camera.update();
+        renderMapa(camera);
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        renderInimigos(batch);
+        renderBoss(batch);
+        renderJogador(batch);
+        renderNPCs(batch);
+        batch.end();
+
+        renderFalas(camera, viewport);
+
+        renderBarras();
+        renderDebug(camera.combined);
+        renderMensagens();
     }
 
     public void renderMapa(OrthographicCamera camera) {
@@ -415,6 +435,10 @@ public class Mundo {
         for (Inimigos inimigo : inimigos) {
             inimigo.render(batch);
         }
+    }
+
+    public void renderBoss(SpriteBatch batch) {
+        boss.render(batch);
     }
 
     public void renderNPCs(SpriteBatch batch) {
@@ -433,13 +457,15 @@ public class Mundo {
         batchTexto.begin();
 
         for (Npc npc : npcs) {
-            if (perguntaAtual >= 0 || venceu || !npc.estaPerto(jogador.getX(), jogador.getY())) {
+            if (perguntaAtual >= 0 || venceu
+                || !npc.estaPerto(jogador.getX(), jogador.getY())) {
                 continue;
             }
 
             String texto = npc.estaConversando() ? npc.getFala() : "Aperte E para conversar";
             layout.setText(fonte, texto);
 
+            // Topo do sprite do NPC (o sprite tem 1 unidade de altura e é centrado em y)
             ponto.set(npc.getX(), npc.getY() + 0.5f + MARGEM_ACIMA_NPC, 0f);
             camera.project(ponto, viewport.getScreenX(), viewport.getScreenY(),
                 viewport.getScreenWidth(), viewport.getScreenHeight());
@@ -460,12 +486,11 @@ public class Mundo {
         barras.render(jogador, boss);
     }
 
-    // Derrota, aviso, questionário e vitória: texto centralizado na tela
     public void renderMensagens() {
         String texto;
         if (venceu) {
             texto = "VITÓRIA!\nVocê acertou " + acertos + " de " + PERGUNTAS.length
-                + " perguntas sobre a cenoura.\nAgora você pode pegar uma semente minha!";
+                + " perguntas sobre a cenoura.\nVocê salvou o reino!";
         } else if (perguntaAtual >= 0) {
             texto = textoQuiz();
         } else if (tempoMensagem > 0f) {
@@ -476,14 +501,12 @@ public class Mundo {
 
         int telaL = Gdx.graphics.getWidth();
         int telaA = Gdx.graphics.getHeight();
-
         cameraTexto.setToOrtho(false, telaL, telaA);
         batchTexto.setProjectionMatrix(cameraTexto.combined);
         batchTexto.begin();
-
         layout.setText(fonte, texto);
-        fonte.draw(batchTexto, texto, 0f, (telaA + layout.height) / 2f, telaL, Align.center, false);
-
+        fonte.draw(batchTexto, texto, 0f, (telaA + layout.height) / 2f,
+            telaL, Align.center, false);
         batchTexto.end();
     }
 
@@ -495,9 +518,6 @@ public class Mundo {
         debugRenderer.render(mundo, camera);
     }
 
-    public void renderBoss(SpriteBatch batch) {
-        boss.render(batch);
-    }
     // Dados que o Main usa para posicionar a câmera
     public float getJogadorX() {
         return jogador.getX();
@@ -533,7 +553,7 @@ public class Mundo {
 
         texturaInimigo.dispose();
         boss.dispose();
+
         mundo.dispose();
     }
 }
-
