@@ -144,7 +144,7 @@ public class Mundo {
                 "Só nessa hora o pisão na cabeça machuca!"
         ));
 
-        npcFinal = new Npc("npc_cenoura.png", 0.9f, 392f, 4.5f,
+        npcFinal = new Npc("npc_cenoura.png", 0.9f, 385f, 16.5f,
             "Parabéns, viajante! Você derrotou\n" +
                 "o chefe Pizza e salvou o reino!\n" +
                 "Antes de ir, responda 3 perguntas\n" +
